@@ -34,7 +34,7 @@ if (Test-Path -LiteralPath $infoPath) {
             $signature = Get-AuthenticodeSignature -LiteralPath $path
             Check ($signature.Status -eq 'Valid') ('签名状态为 Valid：' + $path)
             Check ($signature.SignerCertificate -and $signature.SignerCertificate.Thumbprint -eq $info.Thumbprint) ('签名证书匹配：' + $path)
-            Check ((Get-Item -LiteralPath $path).VersionInfo.FileVersion -eq '1.0.0.0') ('文件版本为 1.0.0.0：' + $path)
+            Check ((Get-Item -LiteralPath $path).VersionInfo.FileVersion -eq '1.0.1.0') ('文件版本为 1.0.1.0：' + $path)
         }
     }
     if ((Test-Path -LiteralPath $distExe) -and (Test-Path -LiteralPath $installedExe)) {

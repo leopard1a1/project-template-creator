@@ -104,7 +104,7 @@ namespace ProjectTemplateCreator
             Label privacy = Theme.Muted("数据仅保存在本机");
             privacy.Font = Theme.SmallFont;
             privacy.Location = new Point(2, 20);
-            Label ver = Theme.Muted("版本 1.0.0");
+            Label ver = Theme.Muted("版本 " + version.Major + "." + version.Minor + "." + version.Build);
             ver.Font = Theme.SmallFont;
             ver.Location = new Point(2, 38);
             sidebarFooter.Controls.AddRange(new Control[] { local, privacy, ver });

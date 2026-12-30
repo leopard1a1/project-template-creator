@@ -66,16 +66,16 @@ namespace ProjectTemplateCreator
             actions.WrapContents = false;
             actions.BackColor = Theme.Canvas;
             RoundedButton import = Theme.PrimaryButton("从文件夹制作模板");
-            import.Width = 168;
             import.Height = 34;
+            Theme.FitButton(import, 156);
             import.Click += Import_Click;
             RoundedButton create = Theme.SecondaryButton("新建文件夹结构模板");
-            create.Width = 168;
             create.Height = 34;
+            Theme.FitButton(create, 160);
             create.Click += NewStructure_Click;
             RoundedButton categories = Theme.SecondaryButton("管理分类");
-            categories.Width = 108;
             categories.Height = 34;
+            Theme.FitButton(categories, 96);
             categories.Click += ManageCategories_Click;
             actions.Controls.AddRange(new Control[] { import, create, categories });
             root.Controls.Add(actions, 0, 1);
@@ -172,7 +172,7 @@ namespace ProjectTemplateCreator
                 if (!Matches(t, search)) continue;
                 TemplateCard card = new TemplateCard(service, t, this, service.Settings.DefaultTemplateId == t.Id);
                 cardsPanel.Controls.Add(card);
-                DpiScaling.ScaleNewControlTree(card);
+                card.RefreshLayout();
                 shown++;
             }
             if (shown == 0)
@@ -316,51 +316,66 @@ namespace ProjectTemplateCreator
         internal readonly RoundedButton UseButton;
         internal readonly RoundedButton EditButton;
         internal readonly RoundedButton MoreButton;
+        private readonly Label titleLabel;
+        private readonly Label metaLabel;
+        private readonly Label descLabel;
+        private readonly Label badgesLabel;
+        private readonly PictureBox iconBox;
+
+        internal bool ContentFits
+        {
+            get
+            {
+                if (titleLabel.Bottom > Height || metaLabel.Bottom > Height || descLabel.Bottom > Height || badgesLabel.Bottom > Height) return false;
+                RoundedButton[] buttons = new RoundedButton[] { UseButton, EditButton, MoreButton };
+                int lastBottom = 0;
+                foreach (RoundedButton button in buttons)
+                {
+                    if (button.Right > ClientSize.Width || button.Bottom > ClientSize.Height) return false;
+                    lastBottom = Math.Max(lastBottom, button.Bottom);
+                }
+                return lastBottom <= Height;
+            }
+        }
 
         internal TemplateCard(LibraryService service, TemplateRecord template, LibraryPage page, bool isDefault)
         {
             Template = template;
             Width = 296;
-            Height = 206;
-            Padding = new Padding(18);
+            Padding = Padding.Empty;
+            BackColor = Theme.Surface;
             Margin = new Padding(0, 0, 14, 14);
-            PictureBox icon = new PictureBox();
-            icon.Size = new Size(26, 26);
-            icon.Location = new Point(18, 15);
-            icon.SizeMode = PictureBoxSizeMode.Zoom;
-            icon.BackColor = Color.Transparent;
-            icon.Image = AppIcons.Get(AppIcons.TemplateIcon(template));
-            Label title = new Label();
-            title.Text = template.Name;
-            title.Font = Theme.CardTitleFont;
-            title.ForeColor = Theme.Text;
-            title.AutoSize = false;
-            title.AutoEllipsis = true;
-            title.SetBounds(54, 16, 208, 25);
-            Label meta = Theme.Muted(service.CategoryName(template.CategoryId) + " · " + TemplateTypes.DisplayName(template.Type));
-            meta.AutoSize = false;
-            meta.AutoEllipsis = true;
-            meta.SetBounds(18, 42, 250, 22);
-            Label desc = Theme.Muted(template.Description);
-            desc.AutoSize = false;
-            desc.AutoEllipsis = true;
-            desc.SetBounds(18, 68, 266, 48);
-            Label badges = new Label();
-            badges.Text = (template.Source == TemplateSources.Builtin ? "内置 · 只读" : "我的模板") + (isDefault ? " · 默认" : "");
-            badges.Font = Theme.SmallFont;
-            badges.ForeColor = service.IsBuiltin(template.Id) ? Theme.MutedText : Theme.AccentDark;
-            badges.AutoSize = true;
-            badges.Location = new Point(18, 119);
+            iconBox = new PictureBox();
+            iconBox.Size = new Size(26, 26);
+            iconBox.SizeMode = PictureBoxSizeMode.Zoom;
+            iconBox.BackColor = Color.Transparent;
+            iconBox.Image = AppIcons.Get(AppIcons.TemplateIcon(template));
+            titleLabel = new Label();
+            titleLabel.Text = template.Name;
+            titleLabel.Font = Theme.CardTitleFont;
+            titleLabel.ForeColor = Theme.Text;
+            titleLabel.AutoSize = false;
+            titleLabel.AutoEllipsis = false;
+            metaLabel = Theme.Muted(service.CategoryName(template.CategoryId) + " · " + TemplateTypes.DisplayName(template.Type));
+            metaLabel.AutoSize = false;
+            metaLabel.AutoEllipsis = false;
+            descLabel = Theme.Muted(template.Description);
+            descLabel.AutoSize = false;
+            descLabel.AutoEllipsis = false;
+            badgesLabel = new Label();
+            badgesLabel.Text = (template.Source == TemplateSources.Builtin ? "内置 · 只读" : "我的模板") + (isDefault ? " · 默认" : "");
+            badgesLabel.Font = Theme.SmallFont;
+            badgesLabel.ForeColor = service.IsBuiltin(template.Id) ? Theme.MutedText : Theme.AccentDark;
+            badgesLabel.AutoSize = false;
+            badgesLabel.AutoEllipsis = false;
             UseButton = new RoundedButton();
             UseButton.Text = "使用模板";
             UseButton.Primary = true;
             UseButton.Font = Theme.SmallFont;
-            UseButton.SetBounds(18, 152, 82, 32);
             UseButton.Click += delegate { page.UseTemplate(template.Id); };
             EditButton = new RoundedButton();
             EditButton.Text = service.IsBuiltin(template.Id) ? "复制后修改" : "编辑";
             EditButton.Font = Theme.SmallFont;
-            EditButton.SetBounds(106, 152, 96, 32);
             EditButton.Click += delegate
             {
                 if (service.IsBuiltin(template.Id)) page.Duplicate(template);
@@ -369,7 +384,6 @@ namespace ProjectTemplateCreator
             MoreButton = new RoundedButton();
             MoreButton.Text = "更多";
             MoreButton.Font = Theme.SmallFont;
-            MoreButton.SetBounds(208, 152, 76, 32);
             MoreButton.Click += delegate
             {
                 ContextMenuStrip menu = new ContextMenuStrip();
@@ -383,7 +397,60 @@ namespace ProjectTemplateCreator
                 }
                 menu.Show(MoreButton, new Point(0, MoreButton.Height));
             };
-            Controls.AddRange(new Control[] { icon, title, meta, desc, badges, UseButton, EditButton, MoreButton });
+            Controls.AddRange(new Control[] { iconBox, titleLabel, metaLabel, descLabel, badgesLabel, UseButton, EditButton, MoreButton });
+        }
+
+        internal void RefreshLayout()
+        {
+            int factorWidth = DpiScaling.S(this, 340);
+            if (Width != factorWidth) Width = factorWidth;
+            int pad = DpiScaling.S(this, 18);
+            int contentWidth = Math.Max(DpiScaling.S(this, 140), Width - pad * 2);
+            Margin = new Padding(0, 0, DpiScaling.S(this, 14), DpiScaling.S(this, 14));
+            if (iconBox != null)
+            {
+                iconBox.Size = new Size(DpiScaling.S(this, 26), DpiScaling.S(this, 26));
+                iconBox.Location = new Point(pad, pad);
+            }
+            int titleX = pad + DpiScaling.S(this, 36);
+            int titleWidth = Math.Max(DpiScaling.S(this, 100), Width - pad - titleX);
+            int titleHeight = Measure(titleLabel.Text, titleLabel.Font, titleWidth);
+            titleLabel.SetBounds(titleX, pad, titleWidth, titleHeight);
+            int headerBottom = Math.Max(pad + DpiScaling.S(this, 26), pad + titleHeight);
+            int metaHeight = Measure(metaLabel.Text, metaLabel.Font, contentWidth);
+            metaLabel.SetBounds(pad, headerBottom + DpiScaling.S(this, 10), contentWidth, metaHeight);
+            int descTop = metaLabel.Bottom + DpiScaling.S(this, 6);
+            int descHeight = Measure(descLabel.Text, descLabel.Font, contentWidth);
+            descLabel.SetBounds(pad, descTop, contentWidth, descHeight);
+            int badgeHeight = Measure(badgesLabel.Text, badgesLabel.Font, contentWidth);
+            badgesLabel.SetBounds(pad, descLabel.Bottom + DpiScaling.S(this, 8), contentWidth, badgeHeight);
+            int y = badgesLabel.Bottom + DpiScaling.S(this, 12);
+            int x = pad;
+            int buttonHeight = DpiScaling.S(this, 32);
+            int gap = DpiScaling.S(this, 8);
+            RoundedButton[] buttons = new RoundedButton[] { UseButton, EditButton, MoreButton };
+            int[] minWidths = new int[] { 88, 92, 68 };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                RoundedButton button = buttons[i];
+                button.Height = buttonHeight;
+                Theme.FitButton(button, minWidths[i]);
+                if (x > pad && x + button.Width > Width - pad)
+                {
+                    x = pad;
+                    y += buttonHeight + gap;
+                }
+                button.Location = new Point(x, y);
+                x += button.Width + gap;
+            }
+            Height = y + buttonHeight + pad;
+            Invalidate();
+        }
+
+        private static int Measure(string text, Font font, int width)
+        {
+            return TextRenderer.MeasureText(string.IsNullOrEmpty(text) ? " " : text, font,
+                new Size(Math.Max(20, width), 4000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 2;
         }
     }
 }

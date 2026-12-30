@@ -93,6 +93,13 @@ namespace ProjectTemplateCreator
             return button;
         }
 
+        public static void FitButton(RoundedButton button, int minimumWidth)
+        {
+            int textWidth = TextRenderer.MeasureText(button.Text ?? "", button.Font, new Size(2000, 2000),
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
+            button.Width = Math.Max(DpiScaling.S(button, minimumWidth), textWidth + DpiScaling.S(button, 30));
+        }
+
         public static void StyleForm(Form form)
         {
             form.Font = BaseFont;
@@ -187,7 +194,9 @@ namespace ProjectTemplateCreator
             {
                 int inset = DpiScaling.S(this, 4);
                 Rectangle focus = new Rectangle(inset, inset, Math.Max(0, Width - inset * 2 - 1), Math.Max(0, Height - inset * 2 - 1));
-                ControlPaint.DrawFocusRectangle(g, focus, text, fill);
+                using (GraphicsPath focusPath = Theme.RoundedPath(focus, Math.Max(2, DpiScaling.S(this, Radius))))
+                using (Pen focusPen = new Pen(Theme.Accent, 2F))
+                    g.DrawPath(focusPen, focusPath);
             }
         }
     }

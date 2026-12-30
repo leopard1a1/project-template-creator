@@ -115,11 +115,12 @@ namespace ProjectTemplateCreator
             RoundedButton dismiss = new RoundedButton();
             dismiss.Text = "知道了";
             dismiss.Ghost = true;
-            dismiss.Size = new Size(78, 30);
+            dismiss.Height = 30;
+            Theme.FitButton(dismiss, 82);
             dismiss.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             dismiss.Click += delegate { hasGuide = false; guideCard.Visible = false; try { service.SetCreateGuideSeen(true); } catch { } LayoutPage(); };
             guideCard.Controls.AddRange(new Control[] { guideTitle, guideText, dismiss });
-            guideCard.Resize += delegate { dismiss.Left = guideCard.Width - S(94); };
+            guideCard.Resize += delegate { dismiss.Left = guideCard.Width - dismiss.Width - S(18); };
 
             templateCard = NewCard();
             Label templateTitle = new Label();
@@ -164,11 +165,13 @@ namespace ProjectTemplateCreator
             formTitle.Location = new Point(20, 17);
             formCard.Controls.Add(formTitle);
             Label nameLabel = FieldLabel("项目名字 *");
-            nameLabel.Location = new Point(20, 57);
+            nameLabel.Name = "ProjectNameLabel";
+            nameLabel.Location = new Point(20, 62);
             formCard.Controls.Add(nameLabel);
             projectNameBox = new TextBox();
             projectNameBox.Font = new Font("Microsoft YaHei UI", 10.5F);
-            projectNameBox.Location = new Point(20, 82);
+            projectNameBox.Name = "ProjectNameInput";
+            projectNameBox.Location = new Point(20, 102);
             formCard.Controls.Add(projectNameBox);
             folderOutputLabel = Theme.Muted("");
             formCard.Controls.Add(folderOutputLabel);
@@ -189,17 +192,14 @@ namespace ProjectTemplateCreator
             advancedPanel.Controls.AddRange(new Control[] { outputNameBox, restore, autoStateLabel, nameHelp });
             formCard.Controls.Add(advancedPanel);
             advancedPanel.Visible = false;
-            advancedLink.LinkClicked += delegate
-            {
-                advancedOpen = !advancedOpen;
-                advancedPanel.Visible = advancedOpen;
-                advancedLink.Text = advancedOpen ? "收起自定义名称" : "自定义文件夹名称";
-                LayoutPage();
-            };
+            advancedLink.LinkClicked += delegate { ToggleAdvancedName(); };
             restore.Click += delegate { autoName = true; ApplyDefaultName(); formTouched = true; SchedulePreview(); };
             labelLocation = FieldLabel("保存位置 *");
+            labelLocation.Name = "LocationLabel";
+            labelLocation.Location = new Point(20, 178);
             formCard.Controls.Add(labelLocation);
             locationBox = new TextBox();
+            locationBox.Name = "LocationInput";
             formCard.Controls.Add(locationBox);
             RoundedButton browse = Theme.SecondaryButton("浏览…");
             browse.Width = 76;
@@ -212,17 +212,18 @@ namespace ProjectTemplateCreator
             {
                 int w = formCard.ClientSize.Width - S(40);
                 projectNameBox.Width = w;
-                folderOutputLabel.Location = new Point(S(22), S(113));
-                advancedLink.Location = new Point(Math.Max(S(22), folderOutputLabel.Right + S(16)), S(113));
-                advancedPanel.SetBounds(S(20), S(140), Math.Max(0, w - S(40)), S(92));
+                projectNameBox.Height = S(30);
+                folderOutputLabel.Location = new Point(S(22), S(140));
+                advancedLink.Location = new Point(Math.Max(S(22), folderOutputLabel.Right + S(16)), S(140));
+                advancedPanel.SetBounds(S(20), S(166), Math.Max(0, w - S(40)), S(92));
                 outputNameBox.SetBounds(0, 0, Math.Max(100, w - S(40) - S(132)), S(28));
                 restore.SetBounds(Math.Max(S(132), w - S(40) - S(122)), 0, S(122), S(30));
                 autoStateLabel.Location = new Point(S(2), S(36));
                 nameHelp.Location = new Point(S(2), S(60));
-                int locationTop = advancedOpen ? S(272) : S(200);
-                locationBox.SetBounds(S(20), locationTop, Math.Max(100, w - S(86)), S(28));
+                int locationTop = advancedOpen ? S(304) : S(218);
+                locationBox.SetBounds(S(20), locationTop, Math.Max(100, w - S(86)), S(30));
                 browse.SetBounds(formCard.ClientSize.Width - S(96), locationTop - S(1), S(76), S(30));
-                locationHelp.Location = new Point(S(22), locationTop + S(38));
+                locationHelp.Location = new Point(S(22), locationTop + S(42));
             };
             projectNameBox.TextChanged += ProjectName_Changed;
             outputNameBox.TextChanged += OutputName_Changed;
@@ -444,6 +445,14 @@ namespace ProjectTemplateCreator
             LayoutPage();
         }
 
+        internal void ToggleAdvancedName()
+        {
+            advancedOpen = !advancedOpen;
+            advancedPanel.Visible = advancedOpen;
+            advancedLink.Text = advancedOpen ? "收起自定义名称" : "自定义文件夹名称";
+            LayoutPage();
+        }
+
         internal void ScrollPreviewIntoView()
         {
             viewport.AutoScrollPosition = new Point(0, previewCard.Top);
@@ -452,6 +461,11 @@ namespace ProjectTemplateCreator
         internal void ScrollActionIntoView()
         {
             viewport.AutoScrollPosition = new Point(0, createButton.Top);
+        }
+
+        internal void ScrollFormIntoView()
+        {
+            viewport.AutoScrollPosition = new Point(0, formCard.Top);
         }
 
         internal void RefreshAfterLibraryChange()
@@ -564,7 +578,9 @@ namespace ProjectTemplateCreator
                     box.Text = TemplateValueResolver.InitialValue(v, "", "", DateTime.Now);
                     box.TextChanged += Variable_Changed;
                     Label hint = Theme.Muted(HintFor(v));
-                    hint.Location = new Point(S(272), y + S(28));
+                    hint.AutoSize = false;
+                    hint.Tag = "hint";
+                    hint.SetBounds(S(272), y + S(28), S(420), S(36));
                     variablesCard.Controls.AddRange(new Control[] { label, box, hint });
                     variableBoxes[v.Key] = box;
                     rows++;
@@ -587,8 +603,8 @@ namespace ProjectTemplateCreator
 
         private static string HintFor(VariableSpec v)
         {
-            if (v.Key == "appName") return "用于程序标识和部分文件名的英文名称，建议只使用英文字母且不含空格。默认 MyApp，可以修改。";
-            if (v.Key == "displayName") return "显示给用户的名称，会出现在说明和快捷方式配置中；默认跟随项目名字。";
+            if (v.Key == "appName") return "用于程序标识，建议用英文字母；默认 MyApp。";
+            if (v.Key == "displayName") return "显示给用户的名字；默认跟随项目名字。";
             return "模板中可替换的内容，保留默认值即可；需要时再修改。";
         }
 
@@ -861,10 +877,10 @@ namespace ProjectTemplateCreator
             templateCard.SetBounds(0, y, width, S(74) + tilesHeight);
             filterPanel.Left = Math.Max(S(240), width - filterPanel.PreferredSize.Width - S(20));
             y += templateCard.Height + S(20);
-            int formHeight = advancedOpen ? S(370) : S(300);
+            int formHeight = advancedOpen ? S(388) : S(306);
             formCard.SetBounds(0, y, width, formHeight);
-            if (!advancedOpen) labelLocation.Top = S(174);
-            else labelLocation.Top = S(246);
+            if (!advancedOpen) labelLocation.Top = S(178);
+            else labelLocation.Top = S(264);
             formCard.Invalidate();
             y += formHeight + S(20);
             if (hasVariables)
@@ -874,6 +890,12 @@ namespace ProjectTemplateCreator
                 {
                     TextBox box = c as TextBox;
                     if (box != null) box.Width = Math.Max(S(180), width - S(310));
+                    Label label = c as Label;
+                    if (label != null && "hint".Equals(label.Tag))
+                    {
+                        label.Width = Math.Max(S(140), width - S(314));
+                        label.Height = S(36);
+                    }
                 }
                 y += variablesCard.Height + S(20);
             }

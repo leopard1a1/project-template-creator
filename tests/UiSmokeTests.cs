@@ -47,7 +47,7 @@ namespace ProjectTemplateCreator.Tests
                 {
                     form.Show();
                     Application.DoEvents();
-                    Check(form.Text == "工程模板创建器 1.0.0", "窗口标题保持 1.0.0");
+                    Check(form.Text == "工程模板创建器 1.0.1", "窗口标题更新为 1.0.1");
                     Check(form.CurrentPage == 0 && form.CreatePageView.Visible, "启动进入创建工程页");
                     Check(CountControls<NavButton>(form) == 4, "侧边导航包含四个入口");
                     CreatePage create = form.CreatePageView;
@@ -58,6 +58,35 @@ namespace ProjectTemplateCreator.Tests
                     Check(tilesFit, "模板卡片高度至少等于完整说明所需高度");
                     Check(create.LocationInput.Text == projectParent, "创建页预填默认保存位置");
                     Check(form.Tray != null && form.Tray.Visible, "托盘控制器已创建");
+                    create.LocationInput.Text = "D:\\DemoProjects";
+                    create.ProjectNameInput.Text = "DemoApp";
+                    Thread.Sleep(260);
+                    Application.DoEvents();
+                    Capture(form, Path.Combine(screenDir, "ui-docs-create-overview.png"));
+                    form.Size = new Size(1122, 650);
+                    create.ScrollFormIntoView();
+                    Application.DoEvents();
+                    Capture(form, Path.Combine(screenDir, "ui-docs-create-form.png"));
+                    form.Size = new Size(1122, 756);
+                    create.ScrollToTop();
+                    create.ProjectNameInput.Text = "";
+                    create.LocationInput.Text = projectParent;
+                    Application.DoEvents();
+                    Label projectLabel = (Label)create.FormSectionControl.Controls.Find("ProjectNameLabel", true)[0];
+                    Label locationLabel = (Label)create.FormSectionControl.Controls.Find("LocationLabel", true)[0];
+                    TextBox projectInput = (TextBox)create.FormSectionControl.Controls.Find("ProjectNameInput", true)[0];
+                    TextBox locationInput = (TextBox)create.FormSectionControl.Controls.Find("LocationInput", true)[0];
+                    Check(projectLabel.Left == locationLabel.Left && projectLabel.Left == projectInput.Left && locationLabel.Left == locationInput.Left, "项目名字与保存位置标签和输入框左对齐");
+                    Check(projectInput.Top - projectLabel.Bottom >= 8 && locationInput.Top - locationLabel.Bottom >= 8,
+                        "字段标签与下方输入框有明确间距（项目=" + (projectInput.Top - projectLabel.Bottom) + "，位置=" + (locationInput.Top - locationLabel.Bottom) + "）");
+                    int beforeLocationTop = locationInput.Top;
+                    create.ToggleAdvancedName();
+                    Application.DoEvents();
+                    Check(locationInput.Top > beforeLocationTop && locationInput.Top - locationLabel.Bottom >= 8,
+                        "展开高级名称后保存位置整体下移且保持间距（间距=" + (locationInput.Top - locationLabel.Bottom) + "）");
+                    create.ToggleAdvancedName();
+                    create.ScrollToTop();
+                    Application.DoEvents();
 
                     Capture(form, Path.Combine(screenDir, "ui-create-guide.png"));
                     Button dismiss = FindButton(form, "知道了");
@@ -109,6 +138,9 @@ namespace ProjectTemplateCreator.Tests
                     Application.DoEvents();
                     Check(form.CurrentPage == 1 && form.LibraryPageView.Visible, "导航进入模板库");
                     Check(form.LibraryPageView.Cards.Count == 3, "模板库以卡片展示三个内置模板");
+                    bool libraryFits = true;
+                    foreach (TemplateCard libraryCard in form.LibraryPageView.Cards) if (!libraryCard.ContentFits) libraryFits = false;
+                    Check(libraryFits, "模板库卡片的完整说明和操作按钮均在卡片内");
                     Capture(form, Path.Combine(screenDir, "ui-library.png"));
                     TemplateCard aiCard = null;
                     foreach (TemplateCard card in form.LibraryPageView.Cards)
@@ -129,6 +161,8 @@ namespace ProjectTemplateCreator.Tests
                     Button save = FindButton(settings, "保存设置");
                     if (save != null) { save.PerformClick(); Application.DoEvents(); }
                     Check(!service.Settings.HasSeenCreateGuide, "设置页可重新开启新手提示");
+                    settings.LocationInput.Text = "D:\\DemoProjects";
+                    Application.DoEvents();
                     Capture(form, Path.Combine(screenDir, "ui-settings.png"));
                     form.Navigate(0);
                     Check(form.FormBorderStyle == FormBorderStyle.Sizable && form.MaximumSize == Size.Empty, "主窗口可自由从边缘和四角缩放");
