@@ -1,0 +1,26 @@
+# 构建、安装快捷方式和测试产物
+dist/
+tests/bin/
+tests/tmp/
+*.lnk
+
+# IDE 与本机文件
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# 证书、私钥和签名材料
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+*.cer
+*.crt
+
+# 系统与临时文件
+Thumbs.db
+.DS_Store
+*.tmp

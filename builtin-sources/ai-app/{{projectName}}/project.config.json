@@ -1,0 +1,15 @@
+{
+  "appName": "{{appName}}",
+  "displayName": "{{displayName}}",
+  "exeName": "{{appName}}.exe",
+  "distDir": "dist",
+  "installRoot": "D:\\Works",
+  "installSubdir": "{{appName}}",
+  "shortcutName": "{{displayName}}",
+  "createProjectShortcut": true,
+  "createDesktopShortcut": true,
+  "requireValidSignature": false,
+  "buildScript": "scripts/build.ps1",
+  "buildArgs": [],
+  "testScript": ""
+}

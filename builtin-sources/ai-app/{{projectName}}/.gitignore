@@ -1,0 +1,31 @@
+# 构建产物与安装产物
+dist/
+bin/
+obj/
+out/
+*.lnk
+
+# IDE 与本机文件
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# 签名材料（私钥、证书、PFX 等绝不提交）
+*.pfx
+*.p12
+*.snk
+*.key
+*.cer
+*.crt
+*.pem
+
+# 测试产物
+TestResults/
+tests/bin/
+tests/tmp/
+
+# 系统文件
+Thumbs.db
+.DS_Store
